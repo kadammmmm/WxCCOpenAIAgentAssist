@@ -1,0 +1,22 @@
+{
+  "name": "wxcc-openai-copilot",
+  "private": true,
+  "description": "Real-time OpenAI agent copilot for Webex Contact Center, fed by Media Forking.",
+  "type": "module",
+  "workspaces": [
+    "apps/media-receiver",
+    "apps/copilot-app",
+    "apps/widget"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces --if-present",
+    "e2e": "node --test test/e2e.test.mjs",
+    "demo": "node test/demo.mjs",
+    "deploy:receiver": "fly deploy . --config apps/media-receiver/fly.toml --dockerfile apps/media-receiver/Dockerfile"
+  }
+}

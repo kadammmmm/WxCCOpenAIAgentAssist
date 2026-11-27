@@ -1,0 +1,15 @@
+{
+  "name": "@wxcc-copilot/widget",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Webex Contact Center Agent Desktop Web Component that shows live OpenAI copilot insights.",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --minify --format=iife --target=es2022 --outfile=dist/wxcc-copilot.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.3"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@wxcc-copilot/copilot-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Copilot app: Use Case Profiles, OpenAI reasoning, and the WebSocket hub for the Agent Desktop widget.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node --enable-source-maps dist/src/index.js",
+    "dev": "node --env-file-if-exists=.env --enable-source-maps dist/src/index.js",
+    "datasource": "node --env-file-if-exists=.env dist/scripts/datasource.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.6.3"
+  }
+}

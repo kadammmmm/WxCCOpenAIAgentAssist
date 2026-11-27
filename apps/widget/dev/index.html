@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Copilot Widget Dev</title>
+  <style>
+    body { margin: 0; background: #e9ecef; font-family: system-ui, sans-serif; }
+    .desk { display: grid; grid-template-columns: 1fr 380px; height: 100vh; }
+    .fake { padding: 24px; color: #5d6670; }
+    .panel { background: #fff; border-left: 1px solid #dde1e6; }
+    @media (prefers-color-scheme: dark) { body { background: #0e1012; } .panel { border-color: #353a41; } }
+  </style>
+</head>
+<body>
+  <div class="desk">
+    <div class="fake"><h2>Agent Desktop (simulated)</h2><p>Interaction <code id="iid"></code></p></div>
+    <div class="panel"><wxcc-copilot id="w" server-url="ws://localhost:10000"></wxcc-copilot></div>
+  </div>
+  <script>
+    // Mirrors what Agent Desktop's layout binds: $STORE.auth.accessToken, $STORE.agentContact.taskSelected.
+    const params = new URLSearchParams(location.search);
+    const interactionId = params.get('interaction') || 'demo-call-1';
+    document.getElementById('iid').textContent = interactionId;
+    const w = document.getElementById('w');
+    w.darkmode = matchMedia('(prefers-color-scheme: dark)').matches;
+    w.accessToken = 'dev-token-123456';
+    w.task = {
+      interactionId,
+      mediaType: 'telephony',
+      interaction: { callProcessingDetails: { virtualTeamName: params.get('queue') || 'Support' }, callAssociatedData: {} },
+    };
+  </script>
+  <script src="http://localhost:10000/widget/wxcc-copilot.js"></script>
+</body>
+</html>

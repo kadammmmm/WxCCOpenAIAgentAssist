@@ -1,0 +1,45 @@
+{
+  "id": "general-support",
+  "name": "General Customer Support",
+  "description": "Default profile for any queue without a more specific match.",
+  "match": { "default": true },
+  "triggerOn": ["CALLER"],
+  "instructions": "Help the agent understand what the caller needs and respond well. Track whether the agent has actually addressed the need. Flag when the caller is frustrated or asks for a supervisor.",
+  "insightSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["customerNeed", "intent", "sentiment", "escalationRisk", "suggestedResponse", "nextBestAction", "missingInformation", "knowledgeRefs", "alerts"],
+    "properties": {
+      "customerNeed": { "type": "string", "description": "One sentence: what the caller needs right now." },
+      "intent": { "type": "string", "description": "Short snake_case intent label, e.g. order_status, refund_request." },
+      "sentiment": { "type": "string", "enum": ["positive", "neutral", "frustrated", "angry"] },
+      "escalationRisk": { "type": "string", "enum": ["low", "medium", "high"] },
+      "suggestedResponse": { "type": "string", "description": "What the agent could say next, ready to speak." },
+      "nextBestAction": { "type": "string", "description": "The single most useful next step for the agent." },
+      "missingInformation": { "type": "array", "items": { "type": "string" }, "description": "Details the agent still needs to collect." },
+      "knowledgeRefs": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "title", "why"],
+          "properties": { "id": { "type": "string" }, "title": { "type": "string" }, "why": { "type": "string" } }
+        }
+      },
+      "alerts": { "type": "array", "items": { "type": "string" }, "description": "Escalation or compliance warnings. Empty if none." }
+    }
+  },
+  "summaryInstructions": "Write the summary for the next agent who picks up this customer.",
+  "knowledge": [
+    {
+      "id": "KB-101",
+      "title": "Replacement and shipping policy",
+      "content": "Replacements ship within 2 business days of approval. If a replacement has not arrived 10 business days after shipping, the agent may upgrade to express shipping at no cost and open a carrier trace."
+    },
+    {
+      "id": "KB-102",
+      "title": "Supervisor escalation",
+      "content": "Offer a supervisor callback within 4 business hours if the caller asks for a supervisor twice or the issue has been open more than 14 days."
+    }
+  ]
+}

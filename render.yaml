@@ -1,0 +1,54 @@
+# Render Blueprint: copilot app (web) + data source renewal (cron).
+# The media receiver runs on Fly.io (see apps/media-receiver/fly.toml).
+services:
+  - type: web
+    name: wxcc-copilot-app
+    runtime: node
+    plan: starter # Free instances sleep, which drops widget WebSockets.
+    region: virginia
+    buildCommand: npm ci && npm run build --workspace apps/widget --workspace apps/copilot-app
+    startCommand: npm start --workspace apps/copilot-app
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: INGEST_SHARED_SECRET
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_INSIGHT_MODEL
+        value: gpt-5-mini
+      - key: OPENAI_REASONING_EFFORT
+        value: low
+      - key: ALLOWED_ORG_IDS
+        sync: false
+
+  - type: cron
+    name: wxcc-datasource-renewal
+    runtime: node
+    region: virginia
+    # Every 12 hours; the data source token lifetime is at most 24 hours.
+    schedule: "17 */12 * * *"
+    buildCommand: npm ci && npm run build --workspace apps/copilot-app
+    startCommand: npm run datasource --workspace apps/copilot-app -- renew
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: WEBEX_CLIENT_ID
+        sync: false
+      - key: WEBEX_CLIENT_SECRET
+        sync: false
+      - key: WEBEX_SERVICE_APP_REFRESH_TOKEN
+        sync: false
+      - key: MEDIA_FORKING_SCHEMA_ID
+        sync: false
+      - key: DATASOURCE_URL
+        sync: false
+      - key: JWS_AUDIENCE
+        sync: false
+      - key: JWS_SUBJECT
+        sync: false
+      - key: DATASOURCE_ID
+        sync: false

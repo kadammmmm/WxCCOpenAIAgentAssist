@@ -1,0 +1,25 @@
+{
+  "name": "@wxcc-copilot/media-receiver",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Webex Media Forking gRPC receiver that relays caller and agent audio to OpenAI Realtime transcription.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node --tls-min-v1.3 --enable-source-maps dist/index.js",
+    "dev": "node --tls-min-v1.3 --env-file-if-exists=.env --enable-source-maps dist/index.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "1.14.7",
+    "@grpc/proto-loader": "0.8.1",
+    "jose": "6.2.15",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.6.3"
+  }
+}

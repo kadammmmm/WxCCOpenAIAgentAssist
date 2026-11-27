@@ -1,0 +1,47 @@
+{
+  "id": "billing-retention",
+  "name": "Billing and Retention",
+  "description": "Billing disputes and cancellation requests. Select with CAD variable copilotProfile=billing-retention or by queue name.",
+  "match": { "queueNames": ["Billing", "Retention", "Cancellations"] },
+  "triggerOn": ["CALLER", "AGENT"],
+  "instructions": "The caller may be disputing a charge or trying to cancel. Identify churn risk early, suggest a retention approach that fits the reason they want to leave, and track the required disclosures. Never promise a credit or discount amount that is not in the knowledge provided.",
+  "insightSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["customerNeed", "intent", "sentiment", "churnRisk", "cancellationReason", "suggestedResponse", "retentionOffer", "nextBestAction", "complianceChecklist", "knowledgeRefs", "alerts"],
+    "properties": {
+      "customerNeed": { "type": "string" },
+      "intent": { "type": "string" },
+      "sentiment": { "type": "string", "enum": ["positive", "neutral", "frustrated", "angry"] },
+      "churnRisk": { "type": "string", "enum": ["low", "medium", "high"] },
+      "cancellationReason": { "type": "string", "description": "Why they want to leave, or 'none stated'." },
+      "suggestedResponse": { "type": "string" },
+      "retentionOffer": { "type": "string", "description": "Which approved offer fits, or 'none appropriate'." },
+      "nextBestAction": { "type": "string" },
+      "complianceChecklist": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["item", "done"],
+          "properties": { "item": { "type": "string" }, "done": { "type": "boolean" } }
+        }
+      },
+      "knowledgeRefs": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "title", "why"],
+          "properties": { "id": { "type": "string" }, "title": { "type": "string" }, "why": { "type": "string" } }
+        }
+      },
+      "alerts": { "type": "array", "items": { "type": "string" } }
+    }
+  },
+  "summaryInstructions": "State clearly whether the customer cancelled, was retained (and with which offer), or is undecided.",
+  "knowledge": [
+    { "id": "RET-1", "title": "Approved retention offers", "content": "Price objection: 20% off for 6 months. Service issue: one free month plus priority support. Moving: free transfer of service. No other offers may be made." },
+    { "id": "RET-2", "title": "Required cancellation disclosures", "content": "Before processing a cancellation the agent must (1) confirm the account holder's identity, (2) state the final billing date, and (3) state that equipment must be returned within 30 days." }
+  ]
+}

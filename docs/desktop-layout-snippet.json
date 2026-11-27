@@ -1,0 +1,27 @@
+[
+  {
+    "comp": "md-tab",
+    "attributes": { "slot": "tab", "class": "widget-pane-tab" },
+    "children": [{ "comp": "span", "textContent": "OpenAI Copilot" }]
+  },
+  {
+    "comp": "md-tab-panel",
+    "attributes": { "slot": "panel", "class": "widget-pane" },
+    "children": [
+      {
+        "comp": "wxcc-copilot",
+        "script": "https://YOUR-COPILOT-APP.onrender.com/widget/wxcc-copilot.js",
+        "attributes": {
+          "server-url": "wss://YOUR-COPILOT-APP.onrender.com",
+          "cad-profile-variable": "copilotProfile"
+        },
+        "properties": {
+          "accessToken": "$STORE.auth.accessToken",
+          "task": "$STORE.agentContact.taskSelected",
+          "darkmode": "$STORE.app.darkMode"
+        },
+        "wrapper": { "title": "OpenAI Copilot", "maximizeAreaName": "app-maximize-area" }
+      }
+    ]
+  }
+]
