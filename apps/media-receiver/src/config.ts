@@ -76,7 +76,7 @@ export function loadConfig(): ReceiverConfig {
     openai: {
       apiKey: env('OPENAI_API_KEY'),
       realtimeUrl: env('OPENAI_REALTIME_URL') ?? 'wss://api.openai.com/v1/realtime?intent=transcription',
-      transcribeModel: env('OPENAI_TRANSCRIBE_MODEL') ?? 'gpt-4o-transcribe',
+      transcribeModel: env('OPENAI_TRANSCRIBE_MODEL') ?? 'gpt-live-transcribe',
       language: env('TRANSCRIPTION_LANGUAGE') ?? 'en',
       prompt: env('TRANSCRIPTION_PROMPT'),
     },

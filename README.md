@@ -107,7 +107,10 @@ Fill in the secret values it asks for. Use the same `INGEST_SHARED_SECRET` as th
   interaction. Add a WxCC Tasks API check for production.
 - **Single instance:** live state is in memory. Add Redis (Render Key Value) before running
   more than one copilot-app instance.
-- **Model names:** `gpt-4o-transcribe` and `gpt-5-mini` are defaults. Check OpenAI's current
-  model list and set them by environment variable.
+- **Models (tested live on 2026-11-28):** transcription defaults to `gpt-live-transcribe`
+  (first words in about 1.3 s; the receiver splits utterances itself because this model rejects
+  server turn detection). `gpt-4o-transcribe` also works and uses OpenAI's server VAD. Live
+  guidance and summaries default to `gpt-5.4-mini` (about 2 to 3 s per insight, versus 7 to 10 s
+  for `gpt-5-mini`). All are set by environment variable.
 - **Knowledge:** profiles carry small inline snippets. Swap in retrieval (pgvector or OpenAI
   file search) when the knowledge base grows.

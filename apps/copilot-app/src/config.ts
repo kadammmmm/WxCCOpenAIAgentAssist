@@ -50,8 +50,8 @@ export function loadConfig(): AppConfig {
     openai: {
       apiKey: env('OPENAI_API_KEY'),
       baseUrl: env('OPENAI_BASE_URL') ?? 'https://api.openai.com/v1',
-      insightModel: env('OPENAI_INSIGHT_MODEL') ?? 'gpt-5-mini',
-      summaryModel: env('OPENAI_SUMMARY_MODEL') ?? env('OPENAI_INSIGHT_MODEL') ?? 'gpt-5-mini',
+      insightModel: env('OPENAI_INSIGHT_MODEL') ?? 'gpt-5.4-mini',
+      summaryModel: env('OPENAI_SUMMARY_MODEL') ?? env('OPENAI_INSIGHT_MODEL') ?? 'gpt-5.4-mini',
       reasoningEffort: env('OPENAI_REASONING_EFFORT') ?? 'low',
     },
     profilesDir: env('PROFILES_DIR') ?? new URL('../../profiles/', import.meta.url).pathname,

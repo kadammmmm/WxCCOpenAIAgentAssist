@@ -2,7 +2,13 @@
 //
 // Audio is batched to ~100 ms before sending, buffered while the socket connects or
 // reconnects (bounded), and never blocks the gRPC receive path.
+//
+// Utterance segmentation:
+//   server: OpenAI server VAD ends each turn and sends a "completed" event (gpt-4o-transcribe).
+//   client: streaming models such as gpt-live-transcribe reject turn detection and send one
+//           continuous stream of deltas, so utterances are cut here on punctuation plus a pause.
 
+import type { Agent } from 'node:http';
 import WebSocket from 'ws';
 import type { OpenAIAudioFormat } from './audio.js';
 
@@ -23,6 +29,21 @@ export interface TranscriptionOptions {
   onTranscript: (event: TranscriptEvent) => void;
   log: (event: Record<string, unknown>) => void;
   label: Record<string, unknown>;
+  /** Optional HTTP(S) agent, for example to reach OpenAI through an outbound proxy. */
+  agent?: Agent;
+  /** Defaults to "client" for streaming models (name contains "live"), otherwise "server". */
+  segmentation?: 'server' | 'client';
+}
+
+/** Pause after sentence-ending punctuation before an utterance is considered complete. */
+const SENTENCE_PAUSE_MS = 350;
+/** Pause after any other word before an utterance is considered complete. */
+const WORD_PAUSE_MS = 1200;
+/** Long turns are split at the next sentence end, so analysis is not held until the caller stops. */
+const LONG_SEGMENT_CHARS = 200;
+
+export function defaultSegmentation(model: string): 'server' | 'client' {
+  return /live/i.test(model) ? 'client' : 'server';
 }
 
 const BATCH_MS = 100;
@@ -40,8 +61,15 @@ export class TranscriptionSession {
   private batchBytes = 0;
   private batchTimer: NodeJS.Timeout | undefined;
   private droppedBytes = 0;
+  private readonly segmentation: 'server' | 'client';
+  private segment: { id: string; text: string } | undefined;
+  private segmentCount = 0;
+  private segmentTimer: NodeJS.Timeout | undefined;
+  private uncommittedBytes = 0;
 
-  constructor(private readonly opts: TranscriptionOptions) {}
+  constructor(private readonly opts: TranscriptionOptions) {
+    this.segmentation = opts.segmentation ?? defaultSegmentation(opts.model);
+  }
 
   start(): void {
     this.connect();
@@ -68,13 +96,21 @@ export class TranscriptionSession {
     // Give the server a moment to emit the final transcript for the last utterance.
     const ws = this.ws;
     if (ws && ws.readyState === WebSocket.OPEN) {
-      try {
-        ws.send(JSON.stringify({ type: 'input_audio_buffer.commit' }));
-      } catch {
-        /* ignore */
+      // With server VAD, commit any speech still in the buffer (OpenAI needs at least 100 ms).
+      if (this.segmentation === 'server' && this.uncommittedBytes >= this.opts.bytesPerSecond / 10) {
+        try {
+          ws.send(JSON.stringify({ type: 'input_audio_buffer.commit' }));
+        } catch {
+          /* ignore */
+        }
       }
-      setTimeout(() => ws.close(1000, 'call leg ended'), 3000).unref();
+      // Streaming models trail the audio by about a second; let the last words arrive.
+      setTimeout(() => {
+        this.flushSegment();
+        ws.close(1000, 'call leg ended');
+      }, 3000).unref();
     } else {
+      this.flushSegment();
       ws?.terminate();
     }
     if (this.droppedBytes) {
@@ -104,13 +140,41 @@ export class TranscriptionSession {
     }
   }
 
+  private onStreamingDelta(itemId: string, delta: string): void {
+    if (!this.segment) {
+      // Leading whitespace from the model is noise at the start of an utterance.
+      delta = delta.trimStart();
+      if (!delta) return;
+      this.segment = { id: `${itemId}-${++this.segmentCount}`, text: '' };
+    }
+    this.segment.text += delta;
+    this.opts.onTranscript({ itemId: this.segment.id, text: delta, final: false });
+    clearTimeout(this.segmentTimer);
+    const endsSentence = /[.?!]["')\]]*\s*$/.test(this.segment.text);
+    if (endsSentence && this.segment.text.length >= LONG_SEGMENT_CHARS) {
+      this.flushSegment();
+      return;
+    }
+    this.segmentTimer = setTimeout(() => this.flushSegment(), endsSentence ? SENTENCE_PAUSE_MS : WORD_PAUSE_MS);
+    this.segmentTimer.unref();
+  }
+
+  private flushSegment(): void {
+    clearTimeout(this.segmentTimer);
+    const segment = this.segment;
+    this.segment = undefined;
+    const text = segment?.text.trim();
+    if (segment && text) this.opts.onTranscript({ itemId: segment.id, text, final: true });
+  }
+
   private sendAudio(chunk: Buffer): void {
+    this.uncommittedBytes += chunk.length;
     this.ws!.send(JSON.stringify({ type: 'input_audio_buffer.append', audio: chunk.toString('base64') }));
   }
 
   private connect(): void {
     const { apiKey, url, model, language, prompt, format, log, label } = this.opts;
-    const ws = new WebSocket(url, { headers: { Authorization: `Bearer ${apiKey}` } });
+    const ws = new WebSocket(url, { headers: { Authorization: `Bearer ${apiKey}` }, agent: this.opts.agent });
     this.ws = ws;
     this.ready = false;
 
@@ -124,13 +188,17 @@ export class TranscriptionSession {
               input: {
                 format,
                 transcription: { model, ...(language ? { language } : {}), ...(prompt ? { prompt } : {}) },
-                turn_detection: {
-                  type: 'server_vad',
-                  threshold: 0.5,
-                  prefix_padding_ms: 300,
-                  silence_duration_ms: 500,
-                },
-                noise_reduction: { type: 'near_field' },
+                ...(this.segmentation === 'server'
+                  ? {
+                      turn_detection: {
+                        type: 'server_vad',
+                        threshold: 0.5,
+                        prefix_padding_ms: 300,
+                        silence_duration_ms: 500,
+                      },
+                      noise_reduction: { type: 'near_field' },
+                    }
+                  : {}),
               },
             },
           },
@@ -153,12 +221,22 @@ export class TranscriptionSession {
       }
       switch (msg.type) {
         case 'conversation.item.input_audio_transcription.delta':
-          if (msg.item_id && msg.delta) this.opts.onTranscript({ itemId: msg.item_id, text: msg.delta, final: false });
+          if (!msg.item_id || !msg.delta) break;
+          if (this.segmentation === 'client') this.onStreamingDelta(msg.item_id, msg.delta);
+          else this.opts.onTranscript({ itemId: msg.item_id, text: msg.delta, final: false });
           break;
         case 'conversation.item.input_audio_transcription.completed':
+          if (this.segmentation === 'client') {
+            this.flushSegment();
+            break;
+          }
           if (msg.item_id && msg.transcript?.trim()) {
             this.opts.onTranscript({ itemId: msg.item_id, text: msg.transcript.trim(), final: true });
           }
+          break;
+        case 'input_audio_buffer.committed':
+        case 'input_audio_buffer.cleared':
+          this.uncommittedBytes = 0;
           break;
         case 'error':
           log({ event: 'transcription_error', ...label, error: msg.error });
